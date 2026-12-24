@@ -32,19 +32,18 @@ export async function readDatabasePrices(env) {
   }
 }
 
-// Lays the database's months over the figures. `replace` is false when the figures came from the page, which is the
-// newer of the two for a month both have, as on the dashboard.
-export function addDatabasePrices(figures, rows, { replace }) {
+// Adds the months the files do not have yet. A month in the files stays as it was entered.
+export function addDatabasePrices(figures, rows) {
   const prices = new Map(figures.daily_price.map((r) => [periodOf(r.Month), r]));
   const history = new Map(figures.price_history_months.map((r) => [r.period, r]));
-  const firstWithHistory = figures.price_history_months.find((r) => r.avg !== null)?.period ?? '';
+  const newest = [...prices.keys()].sort().at(-1);
   for (const row of rows) {
     const period = periodOf(String(row.month).trim());
     const [max, avg, min] = [row.max_price, row.ave_price, row.min_price].map((v) => (v === null ? null : Number(v)));
-    if (!period || !(avg > 0) || (prices.has(period) && !replace)) continue;
+    if (!period || !(avg > 0) || period <= newest) continue;
     const text = (v) => (v === null ? '-' : String(v));
     prices.set(period, { Month: labelOf(period), 'Max Price': text(max), 'Ave Price': text(avg), 'Min Price': text(min) });
-    if (period >= firstWithHistory) history.set(period, { period, max, avg, min });
+    history.set(period, { period, max, avg, min });
   }
   const inOrder = (map) => [...map].sort(([a], [b]) => a.localeCompare(b)).map(([, row]) => row);
   return { ...figures, daily_price: inOrder(prices), price_history_months: inOrder(history) };

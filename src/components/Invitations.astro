@@ -2,7 +2,7 @@
 // The Invitations tab on /gas-spot-market/, from src/data/invitations.js.
 import { invitations } from '../data/invitations.js';
 const [current, ...previous] = invitations;
-const link = (invitation) => `/uploads/${invitation.file}`;
+const link = (invitation) => encodeURI(`/uploads/${invitation.file}`);
 const fileName = (invitation) => invitation.file.split('/').at(-1);
 ---
 <div class="em-invitations" data-em-invitations>

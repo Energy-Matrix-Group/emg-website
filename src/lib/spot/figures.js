@@ -6,7 +6,8 @@
 //   forecast               each month's auction price and quantity beside what was then traded, from October 2012
 //   price_history_months   the prices again as numbers, for the price history table. Null before November 2015
 //   bid_scheduled_months   each month's auction: what was bid, what was scheduled, and the backup price
-// These are separate tables kept by EMG and do not always agree to the cent, so none is worked out from another.
+// months.js fills them all from one entry. The older months came from separate tables and do not all agree, so none is
+// worked out from another here.
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

@@ -7,11 +7,8 @@ import { DATA_FOLDER, readCsvFigures, writeCsvFigures } from '../src/lib/spot/cs
 import { addDatabasePrices } from '../src/lib/spot/database.js';
 import { checkFigures, figure, labelOf, periodOf, summarise } from '../src/lib/spot/figures.js';
 import { createSpotStore } from '../src/lib/spot/store.js';
-import { OWN_TAG, readGasData, readWordpressFigures } from '../src/lib/spot/wordpress-page.js';
 
 const quiet = { error() {} };
-const pageOf = (figures, extra = '') => `<html>${extra}<script>var gasData = ${JSON.stringify(figures)};</script></html>`;
-const answering = (html, status = 200) => async () => new Response(html, { status });
 
 test('the committed figures read, and write back to the same files', async () => {
   const folder = await mkdtemp(path.join(tmpdir(), 'spot-'));
@@ -34,71 +31,47 @@ test('month labels and figures', () => {
   assert.ok(Number.isNaN(figure('')));
 });
 
-test('the page is read past braces and quotes inside its text', () => {
-  assert.deepEqual(readGasData('x var gasData = {"a":"} \\" {","b":{"c":1}}; var d = {};'), { a: '} " {', b: { c: 1 } });
-  assert.throws(() => readGasData('<html></html>'), /no market data/);
-  assert.throws(() => readGasData('var gasData = {"a":1'), /never ends/);
-});
-
-test('a page with a figure that is not a number is refused whole', async () => {
+test('a figure that is not a number is refused, by month', async () => {
   const figures = structuredClone(await readCsvFigures());
   figures.daily_price[5]['Ave Price'] = 'TBC';
   assert.throws(() => checkFigures(figures), /daily_price, 2009-12: "Ave Price" reads "TBC"/);
-  await assert.rejects(readWordpressFigures('https://x.test', { fetchImpl: answering(pageOf(figures)) }), /TBC/);
 });
 
-test('the site never reads itself', async () => {
-  const html = pageOf(await readCsvFigures(), OWN_TAG);
-  await assert.rejects(readWordpressFigures('https://x.test', { fetchImpl: answering(html) }), /this website/);
-});
+const database = { NEM_SQL_SERVER: 's', NEM_SQL_DATABASE: 'd', NEM_SQL_USER: 'u', NEM_SQL_PASSWORD: 'p' };
 
-test('the database adds months, and corrects old ones only when the page could not be read', async () => {
+test('the database adds newer months, and never changes one already entered', async () => {
   const figures = await readCsvFigures();
   const last = figures.daily_price.at(-1);
-  const rows = [
+  const added = addDatabasePrices(figures, [
     { month: last.Month, max_price: 99, ave_price: 98, min_price: 97 },
     { month: 'Dec-49', max_price: 9, ave_price: 8, min_price: null },
     { month: 'Jan-50', max_price: 0, ave_price: 0, min_price: 0 },
-  ];
-  const added = addDatabasePrices(figures, rows, { replace: false });
+  ]);
   assert.deepEqual(added.daily_price.at(-1), { Month: 'Dec-49', 'Max Price': '9', 'Ave Price': '8', 'Min Price': '-' });
   assert.deepEqual(added.price_history_months.at(-1), { period: '2049-12', max: 9, avg: 8, min: null });
   assert.deepEqual(added.daily_price.at(-2), last);
   assert.equal(added.daily_price.length, figures.daily_price.length + 1);
-  const replaced = addDatabasePrices(figures, rows, { replace: true });
-  assert.equal(replaced.daily_price.at(-2)['Ave Price'], '98');
-  checkFigures(replaced);
+  checkFigures(added);
 });
 
-test('the store uses the page, falls back to the files, and keeps the last good page', async () => {
-  const files = await readCsvFigures();
-  const page = structuredClone(files);
-  page.daily_price.at(-1)['Ave Price'] = '7.77';
+test('with no database the files are the figures', async () => {
+  const store = createSpotStore({ env: {}, log: quiet, readPrices: () => assert.fail('asked') });
+  const got = await store.get();
+  assert.deepEqual([got.from, got.failed, got.figures], [['files'], [], await readCsvFigures()]);
+});
+
+test('a database failure leaves the files up, then the last good prices', async () => {
   let up = false;
-  const store = createSpotStore({ env: { SPOT_PAGE_URL: 'https://x.test' }, log: quiet, readPage: async () => { if (!up) throw new Error('down'); return page; } });
+  const readPrices = async () => { if (!up) throw new Error('down'); return [{ month: 'Dec-49', max_price: 9, ave_price: 8, min_price: 7 }]; };
+  const store = createSpotStore({ env: database, log: quiet, readPrices });
   const first = await store.get();
-  assert.deepEqual([first.from, first.failed], [['files'], ['page']]);
-  assert.deepEqual(first.figures, files);
+  assert.deepEqual([first.from, first.failed], [['files'], ['database']]);
   up = true;
   await store.refresh();
-  assert.deepEqual((await store.get()).from, ['page']);
   up = false;
   await store.refresh();
   const last = await store.get();
-  assert.deepEqual([last.from, last.failed], [['page'], ['page']]);
-  assert.equal(last.figures.daily_price.at(-1)['Ave Price'], '7.77');
-});
-
-test('with SPOT_PAGE_URL empty the page is never asked for', async () => {
-  const store = createSpotStore({ env: { SPOT_PAGE_URL: '' }, log: quiet, readPage: () => assert.fail('asked') });
-  assert.deepEqual((await store.get()).from, ['files']);
-});
-
-test('a database failure leaves the files up', async () => {
-  const env = { SPOT_PAGE_URL: '', NEM_SQL_SERVER: 's', NEM_SQL_DATABASE: 'd', NEM_SQL_USER: 'u', NEM_SQL_PASSWORD: 'p' };
-  const store = createSpotStore({ env, log: quiet, readPrices: async () => { throw new Error('no login'); } });
-  const got = await store.get();
-  assert.deepEqual([got.from, got.failed], [['files'], ['database']]);
+  assert.deepEqual([last.from, last.failed, last.figures.daily_price.at(-1).Month], [['files', 'database'], ['database'], 'Dec-49']);
 });
 
 test('the summary lines each month up with its volumes', async () => {

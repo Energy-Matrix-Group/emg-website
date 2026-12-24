@@ -1,43 +1,36 @@
-// Holds the spot market figures the site is showing, and keeps them current in the background. A visitor never waits
-// on WordPress or the database for more than FIRST_WAIT_MS, and a failed read leaves the last good figures up.
+// Holds the spot market figures the site is showing. They are the files in data/spot-market. When the market database is
+// set up, any newer month's prices are added from it, in the background: a visitor never waits on it for more than
+// FIRST_WAIT_MS, and a failed read leaves the last good prices up.
 import { readCsvFigures } from './csv-files.js';
 import { addDatabasePrices, databaseIsSet, readDatabasePrices } from './database.js';
-import { WORDPRESS_PAGE, readWordpressFigures } from './wordpress-page.js';
 
 const REFRESH_MS = 6 * 60 * 60 * 1000; // The figures change once a month.
 const RETRY_MS = 15 * 60 * 1000;
 const FIRST_WAIT_MS = 4000;
 
-export function createSpotStore({ env = process.env, readFiles = readCsvFigures, readPage = readWordpressFigures, readPrices = readDatabasePrices, log = console } = {}) {
-  const pageUrl = (env.SPOT_PAGE_URL ?? WORDPRESS_PAGE).trim();
-  let lastPage = null;
+export function createSpotStore({ env = process.env, readFiles = readCsvFigures, readPrices = readDatabasePrices, log = console } = {}) {
+  let lastPrices = null;
   let current = null;
   let first = null;
 
   async function refresh() {
-    const errors = {};
-    const attempt = async (name, read) => {
+    let ok = true;
+    const files = await readFiles();
+    if (databaseIsSet(env)) {
       try {
-        return await read();
+        lastPrices = await readPrices(env);
       } catch (error) {
-        errors[name] = String(error?.message ?? error);
-        log.error(`Spot market: could not read the ${name}. ${errors[name]}`);
-        return null;
+        ok = false;
+        log.error(`Spot market: could not read the database. ${error?.message ?? error}`);
       }
-    };
-    const [page, prices] = await Promise.all([
-      pageUrl ? attempt('page', () => readPage(pageUrl)) : null,
-      databaseIsSet(env) ? attempt('database', () => readPrices(env)) : null,
-    ]);
-    lastPage = page ?? lastPage;
-    const from = lastPage ? ['page'] : ['files'];
-    let figures = lastPage ?? await readFiles();
-    if (prices) {
-      figures = addDatabasePrices(figures, prices, { replace: !lastPage });
-      from.push('database');
     }
-    current = { figures, from, readAt: new Date().toISOString(), failed: Object.keys(errors) };
-    return Object.keys(errors).length === 0;
+    current = {
+      figures: lastPrices ? addDatabasePrices(files, lastPrices) : files,
+      from: lastPrices ? ['files', 'database'] : ['files'],
+      readAt: new Date().toISOString(),
+      failed: ok ? [] : ['database'],
+    };
+    return ok;
   }
 
   async function run() {

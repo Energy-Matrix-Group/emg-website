@@ -9,7 +9,6 @@ import headerHtml from '../partials/header.html?raw';
 import { IS_LIVE, SITE_NAME, TAG_MANAGER_ID } from '../data/site.js';
 import { absolute, schemaFor, scriptJson } from '../lib/head.js';
 import { markCurrent } from '../lib/menu.js';
-import { OWN_TAG } from '../lib/spot/wordpress-page.js';
 
 const { page } = Astro.props;
 const url = absolute(page.path);
@@ -41,7 +40,6 @@ const indexed = IS_LIVE && page.index;
 <meta property="og:image:type" content={page.ogImage.type}>
 </Fragment>}
 <meta name="twitter:card" content="summary_large_image">
-<Fragment set:html={OWN_TAG} />
 <link rel="icon" href="/uploads/2026/03/favicon.svg">
 <link rel="apple-touch-icon" href="/uploads/2026/03/favicon.svg">
 <link rel="stylesheet" href={baseStyles}>

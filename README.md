@@ -1,6 +1,6 @@
 # Energy Matrix website
 
-The public website, https://www.energymatrix.com.au, as a stand-alone site. It replaces WordPress and looks the same. It is built with [Astro](https://astro.build): every page is plain HTML made at build time, except the spot market page, the enquiry form's address and a few small answers, which one Node server gives.
+The public website, https://www.energymatrix.com.au, as a stand-alone site. It replaces WordPress, needs nothing from it, and looks the same. It is built with [Astro](https://astro.build): every page is plain HTML made at build time, except the spot market page, the enquiry form's address and a few small answers, which one Node server gives.
 
 ## Run it
 
@@ -23,7 +23,7 @@ No setting is needed to run it. Without the enquiry settings, the forms ask the 
 | The words on a page | `src/content/pages/<page>.html`. Its title, description and banner are in `<page>.json`. |
 | The menu | `src/partials/header.html` (computer) and `src/partials/drawer.html` (phone) |
 | The footer | `src/partials/footer.html` |
-| The monthly spot market invitation | Put the PDF in `public/uploads/`, and add a line at the top of `src/data/invitations.js` |
+| The monthly spot market invitation | Put the PDF in `public/uploads/invitations/`. Its name must hold the month and year, as in `270101_January_2027_Invitation.pdf`. On GitHub: open the folder, **Add file**, **Upload files**. |
 | The News lists | `src/data/articles.js`. Each article is a page in `src/content/pages/` with a `section` of `News` or `Case Study`. |
 | Pictures and PDFs | `public/uploads/`. Old `/wp-content/uploads/` addresses redirect there. |
 
@@ -31,27 +31,28 @@ The styles are the WordPress site's own, kept so nothing moves. `src/styles/base
 
 ## Spot market figures
 
-`/gas-spot-market/` shows the charts and tables. The server reads the figures when it starts and every 6 hours after that. It takes them from the best source it can reach:
+The charts and tables on `/gas-spot-market/` are drawn from the files in `data/spot-market/`, which hold every month since July 2009. They are the record: nothing else needs to be running.
 
-1. **The WordPress page**, which holds everything: prices, volumes, forecasts and auctions. `SPOT_PAGE_URL` changes the address. An empty `SPOT_PAGE_URL=` turns this off.
-2. **The market database**, for monthly prices only (`dbo.emg_spot_market_daily_price_history`). It uses the `NEM_SQL_*` settings of the National Energy Markets dashboard. It adds months the page does not have. If the page cannot be read, it also corrects older months.
-3. **The files in `data/spot-market/`**, which are always there. `npm run spot:snapshot` rewrites them from the WordPress page.
+### Each month
 
-A source with a missing or unreadable figure is refused whole, and the last good figures stay up. `/api/spot-market.json` gives the figures as data. Its `from` says which sources they came from and `failed` says which could not be read.
+Two forms on GitHub add a month. Open the **Actions** tab, choose the form on the left, then **Run workflow**. Choose the branch the website is deployed from.
 
-The National Energy Markets dashboard reads its volumes and auctions from this page, from the script variable `gasData`. This site keeps that variable in the same shape, so the dashboard needs no change.
+| Form | When | What it asks for |
+| --- | --- | --- |
+| **Add spot market auction** | When the month's auction is settled | Bid and scheduled quantities and prices, and the backup price |
+| **Add spot market trading** | When the month is finished | Highest, average and lowest price; total quantity; highest, average and lowest day |
 
-### When WordPress is switched off
+Each figure is entered once and goes to every chart and table that shows it. The form refuses a figure that cannot be right, such as an average above the highest, or a skipped month, and says why. It saves by itself, and the website shows the month once it is deployed again. To correct a month, run the form again for that month with the right figures.
 
-**Volumes, forecasts and auctions then have no automatic source.** The database holds prices only. Before the switch:
+The same works on your own machine: `npm run spot:auction` and `npm run spot:trading` list the fields they take. Then commit the files.
 
-1. Decide where those figures will come from, for example new database tables.
-2. Run `npm run spot:snapshot` and commit the files, so nothing already published is lost.
-3. Set `SPOT_PAGE_URL=` (empty). The site also notices if the address leads back to itself, and will not read its own page.
+### Prices from the market database
 
-Until there is a new source, add each month by hand to the files in `data/spot-market/` and deploy.
+This is optional. With the four `NEM_SQL_*` settings, which are the National Energy Markets dashboard's, the site reads `dbo.emg_spot_market_daily_price_history` when it starts and every 6 hours after that. It adds the prices of any month newer than the files. A month already in the files stays as it was entered. That table holds no quantities or auctions.
 
-To keep WordPress as the place figures are entered, move it to another address and set `SPOT_PAGE_URL` to its spot market page there.
+### Who else reads them
+
+The National Energy Markets dashboard reads quantities and auctions from this page, from the script variable `gasData`. This site keeps that variable in the shape it had on WordPress, so the dashboard needs no change. `/api/spot-market.json` gives the same figures as data.
 
 ## Enquiry forms
 
@@ -69,6 +70,15 @@ One Node service:
 - Settings: every one is in `.env.example`, with a comment. Mark the secrets as secret.
 
 `SITE_LIVE=true` must be set **when building** the public site. Without it search engines are told to stay away and Google Tag Manager is off, which is what a test copy should do.
+
+## Switching WordPress off
+
+1. Put this site online, with `SITE_LIVE=true` when it is built and the six enquiry settings filled in. Send a test enquiry from both forms.
+2. Point www.energymatrix.com.au at it. Leave WordPress running, unseen, for a few days.
+3. Take a full WordPress backup, files and database, and keep it. The media library holds about 50 files no page uses, which were not brought across.
+4. Turn WordPress off. Then `scripts/compare-live.js`, its `compare` script and the `pixelmatch` and `pngjs` packages can be deleted.
+
+Old `/wp-content/uploads/` links keep working for every file that was brought across.
 
 ## Check it against WordPress
 

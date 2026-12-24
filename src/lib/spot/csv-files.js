@@ -1,5 +1,5 @@
-// The figures kept in this repository, data/spot-market/*.csv. The site starts from them, and falls back to them when
-// it can read nothing newer. `npm run spot:snapshot` rewrites them.
+// The figures kept in this repository, data/spot-market/*.csv. They are the record of the
+// spot market. scripts/spot-month.js adds each month to them.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { AUCTION, DAILY, FORECAST, HISTORY, PRICE, TOTAL, checkFigures } from './figures.js';

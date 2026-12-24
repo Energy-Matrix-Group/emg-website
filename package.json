@@ -11,7 +11,8 @@
     "build": "astro build",
     "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
     "test": "node --test",
-    "spot:snapshot": "node scripts/snapshot-spot-market.js",
+    "spot:trading": "node scripts/spot-month.js trading",
+    "spot:auction": "node scripts/spot-month.js auction",
     "compare": "node scripts/compare-live.js"
   },
   "dependencies": {
