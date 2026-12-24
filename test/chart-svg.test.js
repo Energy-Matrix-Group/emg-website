@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { chartSvg } from '../src/scripts/chart-svg.js';
+import { chartSvg } from '../js/chart-svg.js';
 
 const read = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8').trim();
 

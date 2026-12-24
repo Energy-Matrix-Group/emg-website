@@ -1,5 +1,0 @@
-/* Loads last: the palette, and the header, banner, footer and mobile menu. */
-@import './site/palette.css';
-@import './site/hcaptcha.css';
-@import './site/custom.css';
-@import './site/chrome.css';

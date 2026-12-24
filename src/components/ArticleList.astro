@@ -1,9 +1,0 @@
----
-// One of the News page's two lists of links.
-import { pageNamed } from '../data/pages.js';
-const { articles } = Astro.props;
----
-<ul class="kb-query-grid-wrap">{articles.map(({ page, title }) => (
-  <li class="kb-query-item kb-query-block-post"><div class="kb-query-item-flip-back"></div>
-<a class="kb-advanced-heading-link kt-adv-heading-link93_78a77b-19" href={pageNamed(page).path}><p class="kt-adv-heading93_78a77b-19 wp-block-kadence-advancedheading kt-adv-heading-has-icon has-theme-palette3-color has-text-color" data-kb-block="kb-adv-heading93_78a77b-19"><span class="kb-svg-icon-wrap kb-adv-heading-icon kb-svg-icon-fe_arrowRight kb-adv-heading-icon-side-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span><span class="kb-adv-text-inner">{title}</span></p></a>
-</li>))}</ul>
