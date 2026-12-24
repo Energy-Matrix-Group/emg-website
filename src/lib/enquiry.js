@@ -1,4 +1,5 @@
-// The enquiry forms on /contact/ and /getintouch/: checks what was sent, checks hCaptcha, and emails it to EMG.
+// The enquiry forms on /contact/ and /getintouch/: checks what was sent, checks hCaptcha, and emails it to EMG
+// through Microsoft Graph, as EMG's other apps send mail: an app registration with the application permission Mail.Send.
 const TOPICS = ['Supply review', 'Procurement', 'Transport and storage', 'Project advice', 'Other'];
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
 
@@ -29,7 +30,8 @@ export function checkEnquiry(body) {
   return { values, errors };
 }
 
-export const enquiriesAreSet = (env) => ['HCAPTCHA_SECRET', 'SMTP_HOST', 'MAIL_FROM', 'ENQUIRY_TO'].every((name) => env[name]?.trim());
+const SETTINGS = ['HCAPTCHA_SECRET', 'WEBSITE_MAIL_TENANT_ID', 'WEBSITE_MAIL_CLIENT_ID', 'WEBSITE_MAIL_CLIENT_SECRET', 'WEBSITE_MAIL_FROM', 'ENQUIRY_TO'];
+export const missingSettings = (env) => SETTINGS.filter((name) => !env[name]?.trim());
 
 export async function passesCaptcha(token, env, { fetchImpl = fetch } = {}) {
   if (typeof token !== 'string' || !token) return false;
@@ -42,28 +44,40 @@ export async function passesCaptcha(token, env, { fetchImpl = fetch } = {}) {
   return (await response.json()).success === true;
 }
 
+// The message as Graph's sendMail takes it. ENQUIRY_TO may name several addresses, separated by commas.
 export function enquiryEmail(values, env) {
   const oneLine = (s) => s.replace(/\s+/g, ' ');
   const lines = Object.entries(FIELDS).filter(([field]) => values[field]).map(([field, { label }]) => `${label}: ${values[field]}`);
   return {
-    from: env.MAIL_FROM,
-    to: env.ENQUIRY_TO,
-    replyTo: { name: oneLine(`${values.first_name} ${values.last_name}`), address: values.email },
-    subject: oneLine(`Website enquiry from ${values.first_name} ${values.last_name}, ${values.company}`),
-    text: `${lines.join('\n')}\n\nSent from the ${values.form === 'getintouch' ? 'Get in touch' : 'Contact'} page of the website.\n`,
+    message: {
+      subject: oneLine(`Website enquiry from ${values.first_name} ${values.last_name}, ${values.company}`),
+      body: { contentType: 'Text', content: `${lines.join('\n')}\n\nSent from the ${values.form === 'getintouch' ? 'Get in touch' : 'Contact'} page of the website.\n` },
+      toRecipients: env.ENQUIRY_TO.split(',').map((a) => a.trim()).filter(Boolean).map((address) => ({ emailAddress: { address } })),
+      replyTo: [{ emailAddress: { name: oneLine(`${values.first_name} ${values.last_name}`), address: values.email } }],
+    },
+    saveToSentItems: true,
   };
 }
 
-export async function sendEnquiry(values, env) {
-  const { default: nodemailer } = await import('nodemailer');
-  const port = Number(env.SMTP_PORT || 587);
-  const transport = nodemailer.createTransport({
-    host: env.SMTP_HOST,
-    port,
-    secure: port === 465,
-    requireTLS: port !== 465,
-    ...(env.SMTP_USER ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } } : {}),
-    connectionTimeout: 15_000,
+export async function sendEnquiry(values, env, { fetchImpl = fetch } = {}) {
+  const signal = AbortSignal.timeout(20_000);
+  const signIn = await fetchImpl(`https://login.microsoftonline.com/${encodeURIComponent(env.WEBSITE_MAIL_TENANT_ID.trim())}/oauth2/v2.0/token`, {
+    method: 'POST',
+    body: new URLSearchParams({
+      client_id: env.WEBSITE_MAIL_CLIENT_ID.trim(),
+      client_secret: env.WEBSITE_MAIL_CLIENT_SECRET.trim(),
+      scope: 'https://graph.microsoft.com/.default',
+      grant_type: 'client_credentials',
+    }),
+    signal,
   });
-  await transport.sendMail(enquiryEmail(values, env));
+  if (!signIn.ok) throw new Error(`Microsoft sign-in answered ${signIn.status}`);
+  const { access_token: token } = await signIn.json();
+  const sent = await fetchImpl(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(env.WEBSITE_MAIL_FROM.trim())}/sendMail`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(enquiryEmail(values, env)),
+    signal,
+  });
+  if (!sent.ok) throw new Error(`Microsoft Graph answered ${sent.status}`);
 }

@@ -7,5 +7,7 @@ export default defineConfig({
   redirects: { '/sitemap_index.xml': '/sitemap.xml', '/page-sitemap.xml': '/sitemap.xml' },
   // Spaces between inline elements show on these pages, so the HTML is left as written.
   compressHTML: false,
+  // The built site answers on every address, as a host needs. HOST changes it. `npm run dev` stays on this machine.
+  server: ({ command }) => ({ host: command !== 'dev' }),
   adapter: node({ mode: 'standalone' }),
 });

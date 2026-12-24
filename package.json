@@ -18,8 +18,7 @@
     "@astrojs/node": "^11.2.2",
     "astro": "^7.5.3",
     "chart.js": "^4.6.3",
-    "mssql": "^12.8.9",
-    "nodemailer": "^11.1.0"
+    "mssql": "^12.8.9"
   },
   "devDependencies": {
     "pixelmatch": "^8.0.0",

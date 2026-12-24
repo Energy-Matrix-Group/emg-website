@@ -1,5 +1,5 @@
 // POST /api/enquiry, as JSON from src/scripts/enquiry-form.js.
-import { checkEnquiry, enquiriesAreSet, passesCaptcha, sendEnquiry } from '../../lib/enquiry.js';
+import { checkEnquiry, missingSettings, passesCaptcha, sendEnquiry } from '../../lib/enquiry.js';
 
 export const prerender = false;
 
@@ -20,8 +20,9 @@ export async function POST({ request }) {
   }
   const { values, errors } = checkEnquiry(body);
   if (errors.length) return answer(422, { message: 'Please fix the errors to proceed', errors });
-  if (!enquiriesAreSet(process.env)) {
-    console.error('Enquiry not sent: set HCAPTCHA_SECRET, SMTP_HOST, MAIL_FROM and ENQUIRY_TO.');
+  const missing = missingSettings(process.env);
+  if (missing.length) {
+    console.error(`Enquiry not sent: set ${missing.join(', ')}.`);
     return answer(503, { message: TRY_EMAIL });
   }
   try {

@@ -58,9 +58,9 @@ const indexed = IS_LIVE && page.index;
 <Fragment set:html={markCurrent(headerHtml, page.path)} />
 {(page.banner || page.section) && <Banner title={page.banner} section={page.section} />}
 <slot />
-<Fragment set:html={footerHtml} />
+<Fragment set:html={markCurrent(footerHtml, page.path)} />
 </div>
-<Fragment set:html={drawerHtml} />
+<Fragment set:html={markCurrent(drawerHtml, page.path)} />
 <script is:inline>
 document.documentElement.style.setProperty('--scrollbar-offset', window.innerWidth - document.documentElement.clientWidth + 'px');
 var kadenceConfig = {"screenReader":{"expand":"Child menu","expandOf":"Child menu of","collapse":"Child menu","collapseOf":"Child menu of"},"breakPoints":{"desktop":"1199","tablet":768},"scrollOffset":"0"};
