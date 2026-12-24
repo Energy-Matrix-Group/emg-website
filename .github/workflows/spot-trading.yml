@@ -40,6 +40,7 @@ on:
 
 permissions:
   contents: write
+  actions: write # to start the Pages deployment
 
 # One at a time, so two entries never save over each other.
 concurrency:
@@ -72,6 +73,7 @@ jobs:
       - name: Save
         env:
           MONTH: ${{ inputs.month }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git add data/spot-market
           if git diff --cached --quiet; then
@@ -82,3 +84,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Spot market trading: $MONTH" -m "Entered by $GITHUB_ACTOR"
           git push
+          # A push made by a workflow does not start another one, so the site is deployed by asking.
+          if [ "$GITHUB_REF_NAME" = main ]; then gh workflow run pages.yml --ref main; fi

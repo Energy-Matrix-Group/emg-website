@@ -13,6 +13,7 @@
     "test": "node --test",
     "spot:trading": "node scripts/spot-month.js trading",
     "spot:auction": "node scripts/spot-month.js auction",
+    "export:pages": "node scripts/export-pages.js",
     "compare": "node scripts/compare-live.js"
   },
   "dependencies": {

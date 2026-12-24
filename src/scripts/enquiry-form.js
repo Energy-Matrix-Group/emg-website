@@ -62,7 +62,7 @@ async function send(form) {
     } else showFieldErrors(form, answer.errors ?? []);
     showNotice(form, response.ok ? 'success' : 'warning', answer.message);
   } catch {
-    showNotice(form, 'warning', 'We could not send your enquiry. Please check your connection and try again.');
+    showNotice(form, 'warning', 'We could not send your enquiry. Please email enquiries@energymatrix.com.au or call us.');
   } finally {
     button.disabled = false;
     spinner.remove();

@@ -35,7 +35,7 @@ The charts and tables on `/gas-spot-market/` are drawn from the files in `data/s
 
 ### Each month
 
-Two forms on GitHub add a month. Open the **Actions** tab, choose the form on the left, then **Run workflow**. Choose the branch the website is deployed from.
+Two forms on GitHub add a month. Open the **Actions** tab, choose the form on the left, then **Run workflow**. Choose the `main` branch.
 
 | Form | When | What it asks for |
 | --- | --- | --- |
@@ -70,6 +70,19 @@ One Node service:
 - Settings: every one is in `.env.example`, with a comment. Mark the secrets as secret.
 
 `SITE_LIVE=true` must be set **when building** the public site. Without it search engines are told to stay away and Google Tag Manager is off, which is what a test copy should do.
+
+## GitHub Pages
+
+For now a copy is on GitHub Pages. Every push to `main` deploys it (`.github/workflows/pages.yml`), and so does a spot market form that saves on `main`. The repository's Settings, Pages, Source must be **GitHub Actions**.
+
+Pages has no server, so on that copy:
+
+- the enquiry forms cannot send, and ask the visitor to email instead
+- the spot market page shows the figures from the last deployment, without prices from the database
+- old `/wp-content/uploads/` links, `/api/spot-market.json` and `/health` do not work
+- search engines are asked to stay away, and Google Tag Manager is off
+
+`npm run build && npm run export:pages` makes the same copy in `dist/pages`.
 
 ## Switching WordPress off
 
