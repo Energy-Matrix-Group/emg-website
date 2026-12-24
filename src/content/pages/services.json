@@ -1,0 +1,24 @@
+{
+  "path": "/services/",
+  "title": "Energy Matrix Group | Gas Supply, Gas Trading and Energy Advisory Australia",
+  "description": "Energy Matrix Group delivers wholesale and retail natural gas supply, spot market trading, transport, pipeline connection and energy advisory services across Western Australia and Victoria.",
+  "ogType": "article",
+  "index": true,
+  "published": "2026-04-04T03:49:20+00:00",
+  "modified": "2026-05-14T08:19:13+00:00",
+  "image": {
+    "url": "/uploads/2026/05/SERVICES_editfinal-scaled.png",
+    "width": 2560,
+    "height": 1707
+  },
+  "ogImage": {
+    "url": "/uploads/2026/05/SERVICES_editfinal-1024x683.png",
+    "width": 1024,
+    "height": 683,
+    "type": "image/png"
+  },
+  "breadcrumb": "Services",
+  "bodyClass": "wp-singular page-template-default page page-id-89 wp-custom-logo wp-embed-responsive wp-theme-kadence wp-child-theme-wp-theme-energymatrix footer-on-bottom hide-focus-outline link-style-standard content-title-style-hide content-width-normal content-style-unboxed content-vertical-padding-hide non-transparent-header mobile-non-transparent-header",
+  "itemType": "https://schema.org/WebPage",
+  "banner": "Services"
+}

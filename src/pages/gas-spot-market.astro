@@ -1,0 +1,23 @@
+---
+// The spot market page is made on each request, so its charts carry the newest figures.
+import Invitations from '../components/Invitations.astro';
+import Site from '../layouts/Site.astro';
+import { pageNamed } from '../data/pages.js';
+import { scriptJson } from '../lib/head.js';
+import { spotStore } from '../lib/spot/store.js';
+
+export const prerender = false;
+
+const page = pageNamed('gas-spot-market');
+const [start, end] = page.body.split('<!-- invitations -->');
+const { figures } = await spotStore.get();
+Astro.response.headers.set('cache-control', 'public, max-age=300');
+---
+<Site page={page}>
+<Fragment set:html={start} /><Invitations /><Fragment set:html={end} />
+<Fragment slot="scripts">
+<!-- The National Energy Markets dashboard reads gasData from this page. Keep its name and shape. -->
+<script is:inline set:html={`var gasData = ${scriptJson(figures)};`}></script>
+<script>import '../scripts/spot-charts.js';</script>
+</Fragment>
+</Site>

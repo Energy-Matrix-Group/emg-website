@@ -1,0 +1,12 @@
+---
+import Site from '../layouts/Site.astro';
+import { pageNamed } from '../data/pages.js';
+const page = pageNamed('contact');
+---
+<Site page={page}>
+<Fragment set:html={page.body} />
+<Fragment slot="scripts">
+<script is:inline src="https://js.hcaptcha.com/1/api.js" async defer></script>
+<script>import '../scripts/enquiry-form.js';</script>
+</Fragment>
+</Site>

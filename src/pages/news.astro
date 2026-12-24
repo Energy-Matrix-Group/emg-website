@@ -1,0 +1,10 @@
+---
+import ArticleList from '../components/ArticleList.astro';
+import Site from '../layouts/Site.astro';
+import { caseStudies, news } from '../data/articles.js';
+import { pageNamed } from '../data/pages.js';
+
+const page = pageNamed('news');
+const [start, middle, end] = page.body.split(/<!-- (?:news|case studies) -->/);
+---
+<Site page={page}><Fragment set:html={start} /><ArticleList articles={news} /><Fragment set:html={middle} /><ArticleList articles={caseStudies} /><Fragment set:html={end} /></Site>

@@ -1,0 +1,6 @@
+---
+import Site from '../layouts/Site.astro';
+import { pageNamed } from '../data/pages.js';
+const page = pageNamed('404');
+---
+<Site page={page}><Fragment set:html={page.body} /></Site>
